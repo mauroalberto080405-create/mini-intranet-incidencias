@@ -1,0 +1,24 @@
+{
+  "name": "mini-intranet-incidencias",
+  "version": "1.0.0",
+  "description": "API REST de incidencias internas (Express + TypeScript + SQL Server)",
+  "main": "dist/server.js",
+  "scripts": {
+    "test": "jest --runInBand",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
