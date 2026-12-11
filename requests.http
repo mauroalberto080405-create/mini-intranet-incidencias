@@ -1,0 +1,81 @@
+### Peticiones de prueba (extensión "REST Client" de VS Code: clic en "Send Request")
+@base = http://localhost:3000/api
+
+### Health
+GET {{base}}/health
+
+### Listar (paginado)
+GET {{base}}/incidencias?page=1&pageSize=3
+
+### Listar con filtros
+GET {{base}}/incidencias?estado=abierta&prioridad=alta
+
+### Detalle con comentarios
+GET {{base}}/incidencias/2
+
+### Detalle inexistente → 404
+GET {{base}}/incidencias/999
+
+### Crear → 201
+POST {{base}}/incidencias
+Content-Type: application/json
+
+{
+  "titulo": "Teclado no responde",
+  "descripcion": "El teclado del puesto 7 no escribe algunas letras.",
+  "prioridad": "media",
+  "reportadoPorId": 4
+}
+
+### Crear inválida (título vacío, prioridad inválida) → 400
+POST {{base}}/incidencias
+Content-Type: application/json
+
+{
+  "titulo": "",
+  "descripcion": "x",
+  "prioridad": "urgente",
+  "reportadoPorId": 4
+}
+
+### Editar → 200
+PUT {{base}}/incidencias/1
+Content-Type: application/json
+
+{
+  "prioridad": "alta",
+  "asignadoAId": 2
+}
+
+### Cambiar estado → 200
+PATCH {{base}}/incidencias/1/estado
+Content-Type: application/json
+
+{
+  "estado": "en_proceso",
+  "usuarioId": 2
+}
+
+### Cambiar de cerrada a abierta → 409
+PATCH {{base}}/incidencias/5/estado
+Content-Type: application/json
+
+{
+  "estado": "abierta",
+  "usuarioId": 1
+}
+
+### Agregar comentario → 201
+POST {{base}}/incidencias/1/comentarios
+Content-Type: application/json
+
+{
+  "autorId": 2,
+  "texto": "Revisando la impresora."
+}
+
+### Resumen
+GET {{base}}/reportes/resumen
+
+### Eliminar → 204
+DELETE {{base}}/incidencias/6

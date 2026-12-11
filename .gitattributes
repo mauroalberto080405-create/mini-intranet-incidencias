@@ -1,0 +1,2 @@
+# Guardar el texto con saltos de línea LF (formato Linux) para que funcione igual en Ubuntu
+* text=auto eol=lf
