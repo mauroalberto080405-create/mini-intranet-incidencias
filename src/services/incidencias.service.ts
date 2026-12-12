@@ -10,6 +10,7 @@ import type {
   IncidenciaConComentarios,
   Paginado,
   ResumenIncidencias,
+  UsuarioSesion,
 } from "../types/incidencia.types";
 
 async function asegurarUsuario(id: number, campo: string): Promise<void> {
@@ -18,21 +19,32 @@ async function asegurarUsuario(id: number, campo: string): Promise<void> {
   }
 }
 
-export async function listar(filtros: FiltrosIncidencias): Promise<Paginado<Incidencia>> {
-  return repo.listar(filtros);
+// Un técnico ve todas las incidencias; un empleado, solo las que reportó.
+// Si no es suya se responde 404 y no 403, para no confirmar que existe.
+async function obtenerVisible(id: number, usuario: UsuarioSesion): Promise<Incidencia> {
+  const incidencia = await repo.obtenerPorId(id);
+  if (!incidencia || (!usuario.esTecnico && incidencia.reportadoPorId !== usuario.id)) {
+    throw AppError.notFound(`No existe la incidencia ${id}`);
+  }
+  return incidencia;
 }
 
-export async function obtenerDetalle(id: number): Promise<IncidenciaConComentarios> {
-  const incidencia = await repo.obtenerPorId(id);
-  if (!incidencia) throw AppError.notFound(`No existe la incidencia ${id}`);
+export async function listar(filtros: FiltrosIncidencias, usuario: UsuarioSesion): Promise<Paginado<Incidencia>> {
+  return repo.listar(filtros, usuario.esTecnico ? undefined : usuario.id);
+}
+
+export async function obtenerDetalle(id: number, usuario: UsuarioSesion): Promise<IncidenciaConComentarios> {
+  const incidencia = await obtenerVisible(id, usuario);
   const comentarios = await repo.obtenerComentarios(id);
   return { ...incidencia, comentarios };
 }
 
-export async function crear(dto: CrearIncidenciaDto): Promise<Incidencia> {
-  await asegurarUsuario(dto.reportadoPorId, "reportadoPorId");
-  if (dto.asignadoAId != null) await asegurarUsuario(dto.asignadoAId, "asignadoAId");
-  return repo.crear(dto);
+export async function crear(dto: CrearIncidenciaDto, usuario: UsuarioSesion): Promise<Incidencia> {
+  if (dto.asignadoAId != null) {
+    if (!usuario.esTecnico) throw AppError.forbidden("Solo el personal técnico puede asignar responsables");
+    await asegurarUsuario(dto.asignadoAId, "asignadoAId");
+  }
+  return repo.crear(dto, usuario.id);
 }
 
 export async function editar(id: number, dto: EditarIncidenciaDto): Promise<Incidencia> {
@@ -42,9 +54,8 @@ export async function editar(id: number, dto: EditarIncidenciaDto): Promise<Inci
   return actualizada;
 }
 
-export async function cambiarEstado(id: number, estado: Estado, usuarioId: number): Promise<Incidencia> {
-  await asegurarUsuario(usuarioId, "usuarioId");
-  const actualizada = await repo.cambiarEstado(id, estado, usuarioId);
+export async function cambiarEstado(id: number, estado: Estado, usuario: UsuarioSesion): Promise<Incidencia> {
+  const actualizada = await repo.cambiarEstado(id, estado, usuario.id);
   if (!actualizada) throw AppError.notFound(`No existe la incidencia ${id}`);
   return actualizada;
 }
@@ -54,10 +65,9 @@ export async function eliminar(id: number): Promise<void> {
   if (!eliminada) throw AppError.notFound(`No existe la incidencia ${id}`);
 }
 
-export async function agregarComentario(id: number, autorId: number, texto: string): Promise<Comentario> {
-  if (!(await repo.obtenerPorId(id))) throw AppError.notFound(`No existe la incidencia ${id}`);
-  await asegurarUsuario(autorId, "autorId");
-  return repo.agregarComentario(id, autorId, texto);
+export async function agregarComentario(id: number, texto: string, usuario: UsuarioSesion): Promise<Comentario> {
+  await obtenerVisible(id, usuario);
+  return repo.agregarComentario(id, usuario.id, texto);
 }
 
 export async function resumen(): Promise<ResumenIncidencias> {

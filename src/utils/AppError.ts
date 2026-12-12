@@ -17,6 +17,14 @@ export class AppError extends Error {
     return new AppError(400, "VALIDATION_ERROR", message, details);
   }
 
+  static unauthorized(message: string) {
+    return new AppError(401, "UNAUTHORIZED", message);
+  }
+
+  static forbidden(message: string) {
+    return new AppError(403, "FORBIDDEN", message);
+  }
+
   static notFound(message: string) {
     return new AppError(404, "NOT_FOUND", message);
   }

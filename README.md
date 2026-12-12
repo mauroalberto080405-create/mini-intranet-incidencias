@@ -12,6 +12,7 @@ API REST para que los empleados de una empresa registren incidencias internas (p
 | Base de datos | SQL Server 2022 en Docker, con procedimientos almacenados |
 | Acceso a datos | `mssql` con consultas parametrizadas |
 | Validación | `zod` |
+| Autenticación | JWT (`jsonwebtoken`) y contraseñas con `bcryptjs` |
 | Pruebas | Jest y Supertest contra un SQL Server real |
 | CI | GitHub Actions |
 | Despliegue | Ubuntu y pm2 |
@@ -19,8 +20,10 @@ API REST para que los empleados de una empresa registren incidencias internas (p
 ## Arquitectura
 
 ```
-Petición → logger → express.json → validate (zod) → controller → service → repository → SQL Server
-                                                         └── cualquier error → errorHandler
+Petición → logger → express.json → autenticar (JWT) → soloTecnicos* → validate (zod)
+         → controller → service → repository → SQL Server
+
+* solo en las rutas que lo necesitan. Cualquier error termina en errorHandler.
 ```
 
 | Carpeta | Responsabilidad |
@@ -30,7 +33,7 @@ Petición → logger → express.json → validate (zod) → controller → serv
 | `src/services` | Reglas de negocio |
 | `src/repositories` | Consultas SQL y llamadas a procedimientos |
 | `src/schemas` | Esquemas zod y los tipos que salen de ellos |
-| `src/middlewares` | Logs, validación y manejo central de errores |
+| `src/middlewares` | Logs, autenticación, permisos, validación y manejo central de errores |
 | `sql` | Tablas, datos de ejemplo y procedimientos almacenados |
 
 ## Base de datos
@@ -48,6 +51,7 @@ erDiagram
         nvarchar Correo UK
         nvarchar Area
         bit EsTecnico
+        char PasswordHash "bcrypt"
     }
     Incidencias {
         int Id PK
@@ -85,7 +89,16 @@ npm ci
 cp .env.example .env
 ```
 
-Abre `.env` y cambia la contraseña de ejemplo. `MSSQL_SA_PASSWORD` y `DB_PASSWORD` deben tener el mismo valor.
+Abre `.env` y:
+
+- Cambia la contraseña de ejemplo. `MSSQL_SA_PASSWORD` y `DB_PASSWORD` deben tener el mismo valor.
+- Rellena `JWT_SECRET` con una clave aleatoria. Puedes generarla así:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Después:
 
 ```bash
 docker compose up -d --wait   # levanta SQL Server y espera a que esté listo
@@ -104,11 +117,41 @@ npm run dev                   # http://localhost:3000
 | `npm test` | Ejecuta las pruebas |
 | `npm run db:reset` | Recrea la base con los datos de ejemplo |
 
+## Inicio de sesión y permisos
+
+Todas las rutas necesitan un token, salvo `/api/health` y `/api/auth/login`. El token dura 1 hora.
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"correo":"ana.torres@empresa.test","password":"Demo_1234"}' \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+
+curl http://localhost:3000/api/incidencias -H "Authorization: Bearer $TOKEN"
+```
+
+Usuarios de ejemplo, todos con la contraseña `Demo_1234` (solo para desarrollo):
+
+| Correo | Rol |
+|---|---|
+| `ana.torres@empresa.test`, `luis.ramos@empresa.test` | Técnico |
+| `carla.diaz@empresa.test`, `jorge.salas@empresa.test`, `rosa.medina@empresa.test` | Empleado |
+
+| Acción | Empleado | Técnico |
+|---|---|---|
+| Crear una incidencia | Sí | Sí |
+| Ver y comentar | Solo las que reportó | Todas |
+| Editar, asignar, cambiar el estado y eliminar | No | Sí |
+| Ver el resumen | No | Sí |
+
+Quién reporta, comenta o cambia un estado sale siempre del token, nunca del body.
+
 ## Endpoints
 
 | Método | Ruta | Qué hace |
 |---|---|---|
 | GET | `/api/health` | Comprueba la API y la base de datos |
+| POST | `/api/auth/login` | Inicia sesión y devuelve el token |
 | GET | `/api/incidencias` | Lista con filtros (`estado`, `prioridad`, `asignadoA`) y paginación (`page`, `pageSize`) |
 | GET | `/api/incidencias/:id` | Detalle con sus comentarios |
 | POST | `/api/incidencias` | Crea una incidencia |
@@ -124,8 +167,9 @@ En [`requests.http`](requests.http) hay una petición de ejemplo para cada uno, 
 
 ```bash
 curl -X POST http://localhost:3000/api/incidencias \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"titulo":"Teclado no responde","descripcion":"Puesto 7","prioridad":"media","reportadoPorId":4}'
+  -d '{"titulo":"Teclado no responde","descripcion":"Puesto 7","prioridad":"media"}'
 ```
 
 ```json
@@ -135,7 +179,7 @@ curl -X POST http://localhost:3000/api/incidencias \
   "descripcion": "Puesto 7",
   "prioridad": "media",
   "estado": "abierta",
-  "reportadoPorId": 4,
+  "reportadoPorId": 1,
   "asignadoAId": null,
   "fechaCreacion": "2026-12-11T23:48:38.000Z",
   "fechaActualizacion": null
@@ -146,14 +190,16 @@ curl -X POST http://localhost:3000/api/incidencias \
 
 ```bash
 curl -X PATCH http://localhost:3000/api/incidencias/1/estado \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"estado":"en_proceso","usuarioId":2}'
+  -d '{"estado":"en_proceso"}'
 ```
 
 **Filtrar y paginar**
 
 ```bash
-curl "http://localhost:3000/api/incidencias?estado=abierta&prioridad=alta&page=1&pageSize=5"
+curl "http://localhost:3000/api/incidencias?estado=abierta&prioridad=alta&page=1&pageSize=5" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 **Errores.** Todos tienen el mismo formato; `details` solo aparece en los errores de validación de campos:
@@ -173,7 +219,9 @@ curl "http://localhost:3000/api/incidencias?estado=abierta&prioridad=alta&page=1
 | Código | Cuándo |
 |---|---|
 | 400 | Datos no válidos |
-| 404 | La incidencia o la ruta no existe |
+| 401 | Falta el token, no vale o ha caducado, o el login es incorrecto |
+| 403 | Tu rol no permite esa acción |
+| 404 | La ruta o la incidencia no existe, o no es tuya |
 | 409 | Cambio de estado no permitido (de `cerrada` a `abierta`) |
 | 500 | Error inesperado, sin mostrar detalles internos |
 | 503 | `/api/health` cuando la base de datos no responde |
@@ -186,7 +234,7 @@ Con SQL Server levantado:
 npm test
 ```
 
-Son 38 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
+Son 62 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
 
 GitHub Actions las ejecuta en cada push a `main` y en cada pull request, con un SQL Server temporal.
 
@@ -218,7 +266,7 @@ cd mini-intranet-incidencias
 npm ci
 cp .env.example .env
 chmod 600 .env      # solo tu usuario puede leerlo
-nano .env           # cambia MSSQL_SA_PASSWORD y DB_PASSWORD (mismo valor)
+nano .env           # cambia MSSQL_SA_PASSWORD y DB_PASSWORD (mismo valor) y rellena JWT_SECRET
 ```
 
 **4. Preparar la base y compilar**
@@ -265,7 +313,9 @@ Otros comandos útiles: `pm2 logs incidencias-api` y `pm2 stop incidencias-api`.
 
 Es un proyecto de aprendizaje. Antes de usarlo en una empresa real habría que:
 
-- Agregar inicio de sesión y permisos: ahora cualquiera que llegue a la API puede usarla, y el usuario se indica en el body.
+- Limitar los intentos de inicio de sesión, para frenar a quien pruebe contraseñas.
+- Agregar registro de usuarios y cambio de contraseña: ahora solo existen los de ejemplo.
+- Poder anular un token antes de que caduque. Hoy, un cambio de rol tarda hasta 1 hora en aplicarse.
 - Conectarse a SQL Server con un usuario de permisos limitados, en lugar de `sa`.
 - Poner HTTPS delante, por ejemplo con nginx.
 

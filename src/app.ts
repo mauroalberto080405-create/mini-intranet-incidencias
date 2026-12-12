@@ -4,6 +4,7 @@
 import express from "express";
 import { logger } from "./middlewares/logger";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
+import { authRouter } from "./routes/auth.routes";
 import { comprobarConexion } from "./repositories/incidencias.repo";
 import { incidenciasRouter, reportesRouter } from "./routes/incidencias.routes";
 
@@ -26,6 +27,7 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/incidencias", incidenciasRouter);
 app.use("/api/reportes", reportesRouter);
 

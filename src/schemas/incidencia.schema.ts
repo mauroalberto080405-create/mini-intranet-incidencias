@@ -25,11 +25,11 @@ export const listarQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+// Quién reporta, comenta o cambia el estado no se pide aquí: sale del token.
 export const crearSchema = z.object({
   titulo,
   descripcion,
   prioridad,
-  reportadoPorId: id,
   asignadoAId: id.nullable().optional(),
 });
 
@@ -40,10 +40,9 @@ export const editarSchema = z
     message: "Envía al menos un campo: titulo, descripcion, prioridad o asignadoAId",
   });
 
-export const cambiarEstadoSchema = z.object({ estado, usuarioId: id });
+export const cambiarEstadoSchema = z.object({ estado });
 
 export const comentarioSchema = z.object({
-  autorId: id,
   texto: z.string().trim().min(1).max(1000),
 });
 

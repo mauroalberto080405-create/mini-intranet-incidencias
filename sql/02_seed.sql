@@ -1,12 +1,14 @@
 -- Datos de ejemplo ficticios: 5 usuarios (2 técnicos), 15 incidencias y 3 comentarios.
 -- Totales: abierta 6, en_proceso 4, resuelta 3, cerrada 2 | alta 5, media 6, baja 4.
 -- El prefijo N'' es necesario para guardar bien tildes y eñes (Unicode).
-INSERT INTO dbo.Usuarios (Nombre, Correo, Area, EsTecnico) VALUES
-  (N'Ana Torres',  N'ana.torres@empresa.test',  N'TI',           1),
-  (N'Luis Ramos',  N'luis.ramos@empresa.test',  N'TI',           1),
-  (N'Carla Díaz',  N'carla.diaz@empresa.test',  N'Ventas',       0),
-  (N'Jorge Salas', N'jorge.salas@empresa.test', N'Logística',    0),
-  (N'Rosa Medina', N'rosa.medina@empresa.test', N'Contabilidad', 0);
+-- Todos usan la contraseña de demostración Demo_1234. Solo para desarrollo.
+DECLARE @Hash CHAR(60) = '$2b$10$kdWyke0IWhF5IFYhXO5Xm.vWni6ZLAeT6jwMicAY1LAscd3WCVU22';
+INSERT INTO dbo.Usuarios (Nombre, Correo, Area, EsTecnico, PasswordHash) VALUES
+  (N'Ana Torres',  N'ana.torres@empresa.test',  N'TI',           1, @Hash),
+  (N'Luis Ramos',  N'luis.ramos@empresa.test',  N'TI',           1, @Hash),
+  (N'Carla Díaz',  N'carla.diaz@empresa.test',  N'Ventas',       0, @Hash),
+  (N'Jorge Salas', N'jorge.salas@empresa.test', N'Logística',    0, @Hash),
+  (N'Rosa Medina', N'rosa.medina@empresa.test', N'Contabilidad', 0, @Hash);
 GO
 
 INSERT INTO dbo.Incidencias

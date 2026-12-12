@@ -1,5 +1,4 @@
 // Repositorio: la ÚNICA capa que sabe que los datos están en SQL Server.
-// Tiene las mismas funciones que la versión en memoria de la Fase 1, por eso el service no cambió.
 // Equivale al DbContext / repositorio de EF Core, pero escribiendo el SQL a mano.
 //
 // REGLA: los valores van SIEMPRE con .input() (@parametro), nunca concatenados en el texto.
@@ -78,7 +77,8 @@ export async function existeUsuario(id: number): Promise<boolean> {
   return recordset.length > 0;
 }
 
-export async function listar(filtros: FiltrosIncidencias): Promise<Paginado<Incidencia>> {
+// reportadoPor limita la lista a las incidencias de un usuario (undefined = todas)
+export async function listar(filtros: FiltrosIncidencias, reportadoPor?: number): Promise<Paginado<Incidencia>> {
   const peticion = await nuevaPeticion();
 
   // Los trozos de SQL son textos fijos nuestros; lo que envía el usuario va solo en .input()
@@ -94,6 +94,10 @@ export async function listar(filtros: FiltrosIncidencias): Promise<Paginado<Inci
   if (filtros.asignadoA !== undefined) {
     condiciones.push("AsignadoAId = @asignadoA");
     peticion.input("asignadoA", sql.Int, filtros.asignadoA);
+  }
+  if (reportadoPor !== undefined) {
+    condiciones.push("ReportadoPorId = @reportadoPor");
+    peticion.input("reportadoPor", sql.Int, reportadoPor);
   }
   const where = condiciones.length > 0 ? `WHERE ${condiciones.join(" AND ")}` : "";
 
@@ -139,14 +143,14 @@ export async function obtenerComentarios(incidenciaId: number): Promise<Comentar
   return recordset.map(aComentario);
 }
 
-export async function crear(dto: CrearIncidenciaDto): Promise<Incidencia> {
+export async function crear(dto: CrearIncidenciaDto, reportadoPorId: number): Promise<Incidencia> {
   const peticion = await nuevaPeticion();
   // OUTPUT INSERTED devuelve la fila recién creada, con el Id y los DEFAULT ya puestos.
   const { recordset } = await peticion
     .input("titulo", sql.NVarChar(150), dto.titulo)
     .input("descripcion", sql.NVarChar(sql.MAX), dto.descripcion)
     .input("prioridad", sql.NVarChar(10), dto.prioridad)
-    .input("reportadoPorId", sql.Int, dto.reportadoPorId)
+    .input("reportadoPorId", sql.Int, reportadoPorId)
     .input("asignadoAId", sql.Int, dto.asignadoAId ?? null)
     .query<FilaIncidencia>(`
       INSERT INTO dbo.Incidencias (Titulo, Descripcion, Prioridad, ReportadoPorId, AsignadoAId)

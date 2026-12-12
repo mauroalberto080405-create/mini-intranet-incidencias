@@ -7,5 +7,6 @@ module.exports = {
   testEnvironment: "node",
   roots: ["<rootDir>/tests"],
   transform: { "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.test.json" }] },
+  maxWorkers: 1, // los archivos de prueba comparten la base: de uno en uno
   testTimeout: 20000,
 };

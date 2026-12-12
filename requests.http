@@ -4,42 +4,61 @@
 ### Health
 GET {{base}}/health
 
+### 1) Inicia sesión: envía esta petición PRIMERO. Las demás usan su token (dura 1 hora)
+# Ana es técnica y puede hacer todo. Prueba con carla.diaz@empresa.test para ver los permisos de un empleado.
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "ana.torres@empresa.test",
+  "password": "Demo_1234"
+}
+
+### Listar sin token → 401
+GET {{base}}/incidencias
+
 ### Listar (paginado)
 GET {{base}}/incidencias?page=1&pageSize=3
+Authorization: Bearer {{login.response.body.token}}
 
 ### Listar con filtros
 GET {{base}}/incidencias?estado=abierta&prioridad=alta
+Authorization: Bearer {{login.response.body.token}}
 
 ### Detalle con comentarios
 GET {{base}}/incidencias/2
+Authorization: Bearer {{login.response.body.token}}
 
 ### Detalle inexistente → 404
 GET {{base}}/incidencias/999
+Authorization: Bearer {{login.response.body.token}}
 
 ### Crear → 201
 POST {{base}}/incidencias
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
   "titulo": "Teclado no responde",
   "descripcion": "El teclado del puesto 7 no escribe algunas letras.",
-  "prioridad": "media",
-  "reportadoPorId": 4
+  "prioridad": "media"
 }
 
 ### Crear inválida (título vacío, prioridad inválida) → 400
 POST {{base}}/incidencias
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
   "titulo": "",
   "descripcion": "x",
-  "prioridad": "urgente",
-  "reportadoPorId": 4
+  "prioridad": "urgente"
 }
 
 ### Editar → 200
 PUT {{base}}/incidencias/1
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
@@ -49,33 +68,35 @@ Content-Type: application/json
 
 ### Cambiar estado → 200
 PATCH {{base}}/incidencias/1/estado
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "estado": "en_proceso",
-  "usuarioId": 2
+  "estado": "en_proceso"
 }
 
 ### Cambiar de cerrada a abierta → 409
 PATCH {{base}}/incidencias/5/estado
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "estado": "abierta",
-  "usuarioId": 1
+  "estado": "abierta"
 }
 
 ### Agregar comentario → 201
 POST {{base}}/incidencias/1/comentarios
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "autorId": 2,
   "texto": "Revisando la impresora."
 }
 
 ### Resumen
 GET {{base}}/reportes/resumen
+Authorization: Bearer {{login.response.body.token}}
 
 ### Eliminar → 204
 DELETE {{base}}/incidencias/6
+Authorization: Bearer {{login.response.body.token}}

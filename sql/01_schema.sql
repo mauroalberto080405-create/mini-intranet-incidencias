@@ -10,7 +10,8 @@ CREATE TABLE dbo.Usuarios (
   Nombre    NVARCHAR(100) NOT NULL,
   Correo    NVARCHAR(150) NOT NULL CONSTRAINT UQ_Usuarios_Correo UNIQUE,
   Area      NVARCHAR(50)  NOT NULL,
-  EsTecnico BIT           NOT NULL CONSTRAINT DF_Usuarios_EsTecnico DEFAULT 0
+  EsTecnico BIT           NOT NULL CONSTRAINT DF_Usuarios_EsTecnico DEFAULT 0,
+  PasswordHash CHAR(60)   NOT NULL -- hash de bcrypt: nunca se guarda la contraseña
 );
 
 -- Las fechas se guardan en UTC para que no dependan de la zona horaria del servidor.
@@ -48,6 +49,8 @@ GO
 -- SQL Server puede ir directo a las que coinciden en vez de recorrer la tabla entera.
 CREATE INDEX IX_Incidencias_Estado ON dbo.Incidencias (Estado);
 CREATE INDEX IX_Incidencias_AsignadoAId ON dbo.Incidencias (AsignadoAId);
+-- Los empleados solo ven las suyas, así que su lista siempre filtra por esta columna.
+CREATE INDEX IX_Incidencias_ReportadoPorId ON dbo.Incidencias (ReportadoPorId);
 -- SQL Server no indexa las claves foráneas por su cuenta. Este sirve para el detalle y el borrado en cascada.
 CREATE INDEX IX_Comentarios_IncidenciaId ON dbo.Comentarios (IncidenciaId);
 GO

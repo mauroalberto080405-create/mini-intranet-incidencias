@@ -15,6 +15,12 @@ export interface Usuario {
   esTecnico: boolean;
 }
 
+// Quién hace la petición. Sale del token, nunca del body.
+export interface UsuarioSesion {
+  id: number;
+  esTecnico: boolean;
+}
+
 export interface Incidencia {
   id: number;
   titulo: string;

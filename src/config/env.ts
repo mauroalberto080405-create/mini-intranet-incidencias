@@ -10,6 +10,7 @@ const resultado = z
   .object({
     PORT: puerto.default(3000),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    JWT_SECRET: z.string().min(32), // con una clave corta se podría adivinar la firma
     DB_HOST: z.string().min(1).default("localhost"),
     DB_PORT: puerto.default(1433),
     DB_USER: z.string().min(1),
@@ -33,6 +34,7 @@ const v = resultado.data;
 export const env = {
   port: v.PORT,
   nodeEnv: v.NODE_ENV,
+  jwtSecret: v.JWT_SECRET,
   db: {
     host: v.DB_HOST,
     port: v.DB_PORT,
