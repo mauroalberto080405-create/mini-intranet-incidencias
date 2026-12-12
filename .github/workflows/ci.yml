@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # SQL Server temporal: se crea para esta ejecución y se destruye al terminar.
+    # La contraseña se genera con el número de ejecución, así no hay ninguna escrita en el repo.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Ci_${{ github.run_id }}_Aa
+          SQLCMDPASSWORD: Ci_${{ github.run_id }}_Aa # la usa sqlcmd en la comprobación de salud
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 1433
+      DB_USER: sa
+      DB_PASSWORD: Ci_${{ github.run_id }}_Aa
+      DB_NAME: Incidencias
+      DB_NAME_TEST: IncidenciasTest
+      DB_TRUST_CERT: "true"
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test

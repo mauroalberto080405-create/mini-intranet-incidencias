@@ -1,13 +1,11 @@
 // Service: reglas de negocio. No sabe nada de HTTP (req/res) ni de SQL.
 // Igual que un Service en ASP.NET Core inyectado en el Controller.
 import * as repo from "../repositories/incidencias.repo";
+import type { CrearIncidenciaDto, EditarIncidenciaDto, FiltrosIncidencias } from "../schemas/incidencia.schema";
 import { AppError } from "../utils/AppError";
 import type {
   Comentario,
-  CrearIncidenciaDto,
-  EditarIncidenciaDto,
   Estado,
-  FiltrosIncidencias,
   Incidencia,
   IncidenciaConComentarios,
   Paginado,

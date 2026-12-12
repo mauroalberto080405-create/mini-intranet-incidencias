@@ -39,27 +39,6 @@ export interface IncidenciaConComentarios extends Incidencia {
   comentarios: Comentario[];
 }
 
-// Datos que llegan del cliente
-export interface CrearIncidenciaDto {
-  titulo: string;
-  descripcion: string;
-  prioridad: Prioridad;
-  reportadoPorId: number;
-  asignadoAId?: number | null;
-}
-
-export type EditarIncidenciaDto = Partial<
-  Pick<Incidencia, "titulo" | "descripcion" | "prioridad" | "asignadoAId">
->;
-
-export interface FiltrosIncidencias {
-  estado?: Estado;
-  prioridad?: Prioridad;
-  asignadoA?: number;
-  page: number;
-  pageSize: number;
-}
-
 export interface Paginado<T> {
   data: T[];
   page: number;

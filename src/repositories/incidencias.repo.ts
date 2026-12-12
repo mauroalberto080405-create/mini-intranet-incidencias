@@ -6,15 +6,13 @@
 // Así SQL Server los trata como datos y no como código: es lo que evita la inyección SQL.
 import sql from "mssql";
 import { getPool } from "../db/pool";
+import type { CrearIncidenciaDto, EditarIncidenciaDto, FiltrosIncidencias } from "../schemas/incidencia.schema";
 import { AppError } from "../utils/AppError";
 import {
   ESTADOS,
   PRIORIDADES,
   type Comentario,
-  type CrearIncidenciaDto,
-  type EditarIncidenciaDto,
   type Estado,
-  type FiltrosIncidencias,
   type Incidencia,
   type Paginado,
   type Prioridad,

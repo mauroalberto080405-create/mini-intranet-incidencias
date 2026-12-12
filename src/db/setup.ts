@@ -1,6 +1,6 @@
 // Crea la base si no existe y ejecuta los scripts de sql/ en orden (npm run db:reset).
 // OJO: 01_schema.sql borra las tablas, así que se pierden los datos que hubiera.
-// En la Fase 3 las pruebas llamarán a recrearBase() con la base IncidenciasTest.
+// Las pruebas también usan recrearBase(), con la base IncidenciasTest.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sql from "mssql";
@@ -29,7 +29,6 @@ export async function recrearBase(nombre: string): Promise<void> {
       for (const lote of contenido.split(/^\s*GO\s*$/im)) {
         if (lote.trim()) await pool.request().batch(lote);
       }
-      console.log(`  ${archivo} ejecutado`);
     }
   } finally {
     await pool.close();
