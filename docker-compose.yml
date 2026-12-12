@@ -2,6 +2,7 @@ services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: incidencias-sqlserver
+    restart: unless-stopped # vuelve a arrancar con Docker, salvo que lo pares tú
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"

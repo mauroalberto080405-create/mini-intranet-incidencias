@@ -244,6 +244,12 @@ pm2 startup         # muestra un comando con sudo: cópialo y ejecútalo
 pm2 save            # guarda la lista de procesos actual
 ```
 
+En WSL, el comando que muestra `pm2 startup` falla porque el `PATH` incluye rutas de Windows con espacios. Usa este en su lugar:
+
+```bash
+sudo env PATH=/usr/local/bin:/usr/bin:/bin /usr/lib/node_modules/pm2/bin/pm2 startup systemd -u $USER --hp $HOME
+```
+
 **Para actualizar a una versión nueva:**
 
 ```bash
