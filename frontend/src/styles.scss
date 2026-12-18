@@ -1,0 +1,97 @@
+// Tema global: Angular Material 3 con un azul corporativo y tipografía del sistema.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: ('Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+        brand-family: ('Segoe UI Variable Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
+      ),
+      density: 0,
+    )
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  -webkit-font-smoothing: antialiased;
+}
+
+// ---------- Insignias de estado y prioridad ----------
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--abierta { color: #0b57d0; background: #e8f0fe; }
+  &--en_proceso { color: #8a4b00; background: #fff0d9; }
+  &--resuelta { color: #146c2e; background: #e3f4e6; }
+  &--cerrada { color: #4a4f55; background: #eceff1; }
+}
+
+.prioridad {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 500;
+
+  .mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+  &--alta { color: #b3261e; }
+  &--media { color: #8a4b00; }
+  &--baja { color: #5f6368; }
+}
+
+// Texto que solo leen los lectores de pantalla
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Enlace "Volver a incidencias" de las pantallas de detalle y nueva
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+  text-decoration: none;
+
+  .mat-icon { width: 20px; height: 20px; font-size: 20px; }
+
+  &:hover { text-decoration: underline; }
+}

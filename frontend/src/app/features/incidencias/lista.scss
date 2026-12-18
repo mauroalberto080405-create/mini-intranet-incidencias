@@ -1,0 +1,175 @@
+@use '@angular/material' as mat;
+
+.cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.tarjeta {
+  overflow: hidden;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+  background: var(--mat-sys-surface);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+
+  // Campos más bajos que los de un formulario normal
+  @include mat.theme((density: -3));
+
+  mat-form-field {
+    width: 170px;
+  }
+
+  .espacio {
+    flex: 1;
+  }
+}
+
+.contador {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 14px;
+}
+
+// Altura fija para que la tabla no salte al aparecer la barra de carga
+.carga {
+  height: 4px;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  th {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  td,
+  th {
+    padding: 0 12px;
+
+    &:first-child { padding-left: 20px; }
+    &:last-child { padding-right: 20px; }
+  }
+}
+
+.fila {
+  cursor: pointer;
+  transition: background 0.12s;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+.id {
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.titulo {
+  max-width: 300px;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sin-asignar {
+  color: var(--mat-sys-on-surface-variant);
+  font-style: italic;
+}
+
+.fecha {
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.estado-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 24px;
+  text-align: center;
+
+  > .mat-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 48px;
+    color: var(--mat-sys-outline);
+  }
+
+  h2 {
+    margin: 8px 0 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 8px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+mat-paginator {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}

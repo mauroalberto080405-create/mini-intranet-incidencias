@@ -1,0 +1,96 @@
+.contenedor {
+  max-width: 760px;
+
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  header p {
+    margin: 0 0 24px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+  background: var(--mat-sys-surface);
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 13px;
+}
+
+// Tres tarjetas seleccionables en lugar de botones pequeños
+.prioridades {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  border-radius: 12px;
+  --mat-button-toggle-height: auto;
+}
+
+.opcion-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 6px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.35;
+
+  small {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12px;
+  }
+}
+
+.opcion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+
+  .mat-icon { width: 20px; height: 20px; font-size: 20px; }
+}
+
+.opcion--alta .opcion-titulo { color: #b3261e; }
+.opcion--media .opcion-titulo { color: #8a4b00; }
+.opcion--baja .opcion-titulo { color: #5f6368; }
+
+.botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .prioridades { grid-template-columns: 1fr; }
+  .tarjeta { padding: 20px; }
+}

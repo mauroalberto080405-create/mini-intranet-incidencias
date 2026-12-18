@@ -68,6 +68,7 @@ export const openapi = {
   tags: [
     { name: "Sistema" },
     { name: "Autenticación" },
+    { name: "Usuarios" },
     { name: "Incidencias" },
     { name: "Reportes" },
   ],
@@ -100,6 +101,14 @@ export const openapi = {
           400: E400,
           401: error("Correo o contraseña incorrectos"),
         },
+      },
+    },
+    "/api/usuarios": {
+      get: {
+        tags: ["Usuarios"],
+        summary: "Lista de usuarios, para mostrar nombres y elegir responsables",
+        security: seguridad,
+        responses: { 200: ok("Usuarios ordenados por nombre", { type: "array", items: ref("Usuario") }), 401: E401 },
       },
     },
     "/api/incidencias": {

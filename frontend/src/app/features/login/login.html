@@ -1,0 +1,100 @@
+<div class="pagina">
+  <aside class="marca">
+    <div class="logo">
+      <mat-icon>support_agent</mat-icon>
+      <span>Incidencias</span>
+    </div>
+
+    <div class="mensaje">
+      <h1>Las incidencias de tu equipo, en un solo lugar</h1>
+      <p>Reporta un problema en un minuto y sigue su avance hasta que quede resuelto.</p>
+      <ul>
+        <li><mat-icon>bolt</mat-icon>Reporta y consulta el estado al momento</li>
+        <li><mat-icon>forum</mat-icon>Conversa con el equipo técnico en cada caso</li>
+        <li><mat-icon>monitoring</mat-icon>Resumen por estado y prioridad para TI</li>
+      </ul>
+    </div>
+
+    <small>Mini Intranet de Incidencias · proyecto de práctica</small>
+  </aside>
+
+  <main class="panel">
+    <div class="logo logo--movil">
+      <mat-icon>support_agent</mat-icon>
+      <span>Incidencias</span>
+    </div>
+
+    <form class="tarjeta" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <header>
+        <h2>Iniciar sesión</h2>
+        <p>Entra con tu correo de la empresa.</p>
+      </header>
+
+      @if (motivo() === 'expirada' && !error()) {
+        <div class="aviso aviso--info" role="status">
+          <mat-icon>schedule</mat-icon>
+          Tu sesión ha caducado. Vuelve a entrar para continuar.
+        </div>
+      }
+      @if (error(); as mensaje) {
+        <div class="aviso aviso--error" role="alert">
+          <mat-icon>error</mat-icon>
+          {{ mensaje }}
+        </div>
+      }
+
+      <mat-form-field>
+        <mat-label>Correo</mat-label>
+        <mat-icon matPrefix>mail</mat-icon>
+        <input matInput formControlName="correo" type="email" autocomplete="username" />
+        @if (form.controls.correo.hasError('required')) {
+          <mat-error>Escribe tu correo</mat-error>
+        } @else if (form.controls.correo.hasError('email')) {
+          <mat-error>Ese correo no tiene un formato válido</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Contraseña</mat-label>
+        <mat-icon matPrefix>lock</mat-icon>
+        <input
+          matInput
+          formControlName="password"
+          [type]="verPassword() ? 'text' : 'password'"
+          autocomplete="current-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="verPassword.set(!verPassword())"
+          [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+        >
+          <mat-icon>{{ verPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error>Escribe tu contraseña</mat-error>
+      </mat-form-field>
+
+      <button mat-flat-button class="entrar" type="submit" [disabled]="enviando()">
+        @if (enviando()) {
+          <mat-progress-spinner mode="indeterminate" diameter="20" />
+        } @else {
+          Entrar
+        }
+      </button>
+
+      <section class="demo" aria-labelledby="demo-titulo">
+        <h3 id="demo-titulo">Usuarios de demostración</h3>
+        <div class="demo-lista">
+          @for (u of demo; track u.correo) {
+            <button type="button" class="demo-usuario" (click)="usarDemo(u.correo)">
+              <strong>{{ u.nombre }}</strong>
+              <span>{{ u.rol }}</span>
+            </button>
+          }
+        </div>
+        <p>Contraseña <code>Demo_1234</code>. Solo para desarrollo.</p>
+      </section>
+    </form>
+  </main>
+</div>

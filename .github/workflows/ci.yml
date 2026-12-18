@@ -52,3 +52,21 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+  # La web de Angular: no necesita base de datos (las pruebas simulan la API con HttpTestingController).
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # Angular 22 pide 22.22.3 o superior; "22" instala la última 22.x
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npm run build # falla si se pasa del presupuesto de tamaño (angular.json)

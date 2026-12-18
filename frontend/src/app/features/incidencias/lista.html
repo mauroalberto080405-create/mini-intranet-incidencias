@@ -1,0 +1,166 @@
+<header class="cabecera">
+  <div>
+    <h1>{{ auth.esTecnico() ? 'Incidencias' : 'Mis incidencias' }}</h1>
+    <p>
+      @if (auth.esTecnico()) {
+        Todas las incidencias reportadas en la empresa.
+      } @else {
+        Las incidencias que has reportado y su estado.
+      }
+    </p>
+  </div>
+  <a mat-flat-button routerLink="/incidencias/nueva">
+    <mat-icon>add</mat-icon>
+    Nueva incidencia
+  </a>
+</header>
+
+<section class="tarjeta">
+  <div class="filtros">
+    <mat-form-field>
+      <mat-label>Estado</mat-label>
+      <mat-select [value]="estado() ?? null" (selectionChange)="filtrar({ estado: $event.value })">
+        <mat-option [value]="null">Todos</mat-option>
+        @for (e of estados; track e) {
+          <mat-option [value]="e">{{ etiquetaEstado[e] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Prioridad</mat-label>
+      <mat-select [value]="prioridad() ?? null" (selectionChange)="filtrar({ prioridad: $event.value })">
+        <mat-option [value]="null">Todas</mat-option>
+        @for (p of prioridades; track p) {
+          <mat-option [value]="p">{{ etiquetaPrioridad[p] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (auth.esTecnico()) {
+      <mat-form-field>
+        <mat-label>Responsable</mat-label>
+        <mat-select [value]="asignadoA() ?? null" (selectionChange)="filtrar({ asignadoA: $event.value })">
+          <mat-option [value]="null">Cualquiera</mat-option>
+          @for (t of usuarios.tecnicos(); track t.id) {
+            <mat-option [value]="'' + t.id">{{ t.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    @if (hayFiltros()) {
+      <button mat-button type="button" (click)="limpiarFiltros()">
+        <mat-icon>filter_alt_off</mat-icon>
+        Quitar filtros
+      </button>
+    }
+
+    <span class="espacio"></span>
+    <span class="contador" aria-live="polite">
+      {{ total() }} {{ total() === 1 ? 'incidencia' : 'incidencias' }}
+    </span>
+  </div>
+
+  <div class="carga">
+    @if (resultado.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Cargando incidencias" />
+    }
+  </div>
+
+  @if (error(); as mensaje) {
+    <div class="estado-vacio" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <h2>No se pudo cargar la lista</h2>
+      <p>{{ mensaje }}</p>
+      <button mat-stroked-button type="button" (click)="resultado.reload()">Reintentar</button>
+    </div>
+  } @else {
+    <div class="tabla-scroll">
+      <table mat-table [dataSource]="filas()">
+        <caption class="solo-lector">Lista de incidencias</caption>
+
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>N.º</th>
+          <td mat-cell *matCellDef="let i" class="id">#{{ i.id }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="titulo">
+          <th mat-header-cell *matHeaderCellDef>Incidencia</th>
+          <td mat-cell *matCellDef="let i" class="titulo">
+            <strong>{{ i.titulo }}</strong>
+            <span>{{ i.descripcion }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let i"><app-estado [estado]="i.estado" /></td>
+        </ng-container>
+
+        <ng-container matColumnDef="prioridad">
+          <th mat-header-cell *matHeaderCellDef>Prioridad</th>
+          <td mat-cell *matCellDef="let i"><app-prioridad [prioridad]="i.prioridad" /></td>
+        </ng-container>
+
+        <ng-container matColumnDef="reportadoPor">
+          <th mat-header-cell *matHeaderCellDef>Reportada por</th>
+          <td mat-cell *matCellDef="let i">
+            @if (usuarios.buscar(i.reportadoPorId); as u) {
+              <span class="persona"><app-avatar [nombre]="u.nombre" [tamano]="26" />{{ u.nombre }}</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="asignadoA">
+          <th mat-header-cell *matHeaderCellDef>Responsable</th>
+          <td mat-cell *matCellDef="let i">
+            @if (usuarios.buscar(i.asignadoAId); as u) {
+              <span class="persona"><app-avatar [nombre]="u.nombre" [tamano]="26" />{{ u.nombre }}</span>
+            } @else {
+              <span class="sin-asignar">Sin asignar</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Creada</th>
+          <td mat-cell *matCellDef="let i" class="fecha">{{ i.fechaCreacion | date: 'd MMM y' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let fila; columns: columnas()"
+          class="fila"
+          tabindex="0"
+          (click)="abrir(fila)"
+          (keydown.enter)="abrir(fila)"
+          [attr.aria-label]="'Abrir incidencia ' + fila.id + ': ' + fila.titulo"
+        ></tr>
+      </table>
+    </div>
+
+    @if (!resultado.isLoading() && filas().length === 0) {
+      <div class="estado-vacio">
+        <mat-icon>inbox</mat-icon>
+        @if (hayFiltros()) {
+          <h2>Ninguna incidencia coincide con los filtros</h2>
+          <button mat-stroked-button type="button" (click)="limpiarFiltros()">Quitar filtros</button>
+        } @else {
+          <h2>Todavía no hay incidencias</h2>
+          <p>Cuando se reporte una, aparecerá aquí.</p>
+        }
+      </div>
+    }
+
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="page() - 1"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      (page)="cambiarPagina($event)"
+      aria-label="Páginas de incidencias"
+    />
+  }
+</section>

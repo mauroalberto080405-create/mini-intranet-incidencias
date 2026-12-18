@@ -1,0 +1,74 @@
+<a class="volver" routerLink="/incidencias">
+  <mat-icon>arrow_back</mat-icon>
+  Volver a incidencias
+</a>
+
+<div class="contenedor">
+  <header>
+    <h1>Nueva incidencia</h1>
+    <p>Cuéntanos qué pasa. Cuanto más concreto seas, antes podrá ayudarte el equipo técnico.</p>
+  </header>
+
+  <form class="tarjeta" [formGroup]="form" (ngSubmit)="crear()" novalidate>
+    @if (error(); as mensaje) {
+      <div class="aviso" role="alert">
+        <mat-icon>error</mat-icon>
+        {{ mensaje }}
+      </div>
+    }
+
+    <mat-form-field>
+      <mat-label>Título</mat-label>
+      <input matInput formControlName="titulo" maxlength="150" placeholder="Ej.: La impresora del 2.º piso no imprime" />
+      <mat-hint align="end">{{ form.controls.titulo.value?.length ?? 0 }}/150</mat-hint>
+      <mat-error>Escribe un título que resuma el problema</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Descripción</mat-label>
+      <textarea
+        matInput
+        formControlName="descripcion"
+        rows="6"
+        maxlength="4000"
+        placeholder="¿Qué ocurre? ¿Desde cuándo? ¿Aparece algún mensaje de error?"
+      ></textarea>
+      <mat-hint align="end">{{ form.controls.descripcion.value?.length ?? 0 }}/4000</mat-hint>
+      <mat-error>Describe el problema</mat-error>
+    </mat-form-field>
+
+    <fieldset>
+      <legend>Prioridad</legend>
+      <mat-button-toggle-group formControlName="prioridad" class="prioridades" aria-label="Prioridad">
+        @for (o of opciones; track o.valor) {
+          <mat-button-toggle [value]="o.valor" [class]="'opcion opcion--' + o.valor">
+            <span class="opcion-contenido">
+              <span class="opcion-titulo"><mat-icon>{{ o.icono }}</mat-icon>{{ o.titulo }}</span>
+              <small>{{ o.ayuda }}</small>
+            </span>
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </fieldset>
+
+    @if (auth.esTecnico()) {
+      <mat-form-field>
+        <mat-label>Responsable (opcional)</mat-label>
+        <mat-select formControlName="asignadoAId">
+          <mat-option [value]="null">Sin asignar</mat-option>
+          @for (t of usuarios.tecnicos(); track t.id) {
+            <mat-option [value]="t.id">{{ t.nombre }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <div class="botones">
+      <a mat-button routerLink="/incidencias">Cancelar</a>
+      <button mat-flat-button type="submit" [disabled]="enviando()">
+        <mat-icon>send</mat-icon>
+        {{ enviando() ? 'Enviando…' : 'Reportar incidencia' }}
+      </button>
+    </div>
+  </form>
+</div>

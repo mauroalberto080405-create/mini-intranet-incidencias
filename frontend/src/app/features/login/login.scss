@@ -1,0 +1,225 @@
+.pagina {
+  display: grid;
+  grid-template-columns: minmax(380px, 5fr) 6fr;
+  min-height: 100vh;
+}
+
+// ---------- Panel de marca (izquierda) ----------
+.marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 48px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 15% 85%, rgb(255 255 255 / 12%), transparent 45%),
+    linear-gradient(150deg, #0b57d0 0%, #0842a0 55%, #062e6f 100%);
+
+  small {
+    opacity: 0.7;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
+
+  .mat-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 16%);
+  }
+}
+
+.mensaje {
+  max-width: 440px;
+
+  h1 {
+    margin: 0 0 16px;
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: 0 0 32px;
+    font-size: 16px;
+    line-height: 1.6;
+    opacity: 0.85;
+  }
+
+  ul {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+  }
+
+  li .mat-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 12%);
+  }
+}
+
+// ---------- Formulario (derecha) ----------
+.panel {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 400px;
+
+  header h2 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  header p {
+    margin: 0 0 8px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+
+  &--error {
+    color: var(--mat-sys-on-error-container);
+    background: var(--mat-sys-error-container);
+  }
+
+  &--info {
+    color: var(--mat-sys-on-primary-container);
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+.entrar {
+  height: 48px;
+  font-size: 15px;
+
+  mat-progress-spinner {
+    margin: 0 auto;
+    --mat-progress-spinner-active-indicator-color: currentColor;
+  }
+}
+
+.demo {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mat-sys-on-surface-variant);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  p {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.demo-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.demo-usuario {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  background: var(--mat-sys-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  span {
+    font-size: 12px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+// El logo del panel azul, repetido para móvil (donde el panel se oculta)
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.logo--movil {
+  display: none;
+  width: 100%;
+  max-width: 400px; // mismo ancho que la tarjeta, para que queden alineados
+  color: var(--mat-sys-on-surface);
+
+  .mat-icon {
+    color: #fff;
+    background: linear-gradient(150deg, #0b57d0, #062e6f);
+  }
+}
+
+@media (max-width: 860px) {
+  .pagina {
+    grid-template-columns: 1fr;
+  }
+
+  .logo--movil {
+    display: flex;
+  }
+
+  .marca {
+    display: none;
+  }
+}

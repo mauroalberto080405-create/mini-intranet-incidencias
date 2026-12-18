@@ -30,3 +30,13 @@ export async function buscarPorCorreo(
     passwordHash: f.PasswordHash,
   };
 }
+
+// Todos los usuarios, sin el hash: la consulta ni siquiera lo pide.
+export async function listar(): Promise<Usuario[]> {
+  const { recordset } = await (await getPool())
+    .request()
+    .query<Omit<FilaUsuario, "PasswordHash">>(
+      "SELECT Id, Nombre, Correo, Area, EsTecnico FROM dbo.Usuarios ORDER BY Nombre",
+    );
+  return recordset.map((f) => ({ id: f.Id, nombre: f.Nombre, correo: f.Correo, area: f.Area, esTecnico: f.EsTecnico }));
+}

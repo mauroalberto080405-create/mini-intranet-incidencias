@@ -1,14 +1,17 @@
 // Crea y configura la app Express, pero NO la pone a escuchar.
 // Separarlo de server.ts permite que Supertest (Fase 3) pruebe la app sin abrir un puerto,
 // igual que WebApplicationFactory en ASP.NET Core o TestClient en FastAPI.
+import path from "node:path";
 import express from "express";
 import swaggerUi from "swagger-ui-express";
 import { openapi } from "./docs/openapi";
 import { logger } from "./middlewares/logger";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { authRouter } from "./routes/auth.routes";
+import { usuariosRouter } from "./routes/usuarios.routes";
 import { comprobarConexion } from "./repositories/incidencias.repo";
 import { incidenciasRouter, reportesRouter } from "./routes/incidencias.routes";
+import { rutasWeb } from "./web";
 
 export const app = express();
 
@@ -44,8 +47,13 @@ app.use(
 );
 
 app.use("/api/auth", authRouter);
+app.use("/api/usuarios", usuariosRouter);
 app.use("/api/incidencias", incidenciasRouter);
 app.use("/api/reportes", reportesRouter);
+
+// La web de Angular compilada (frontend/dist). Va después de la API para que /api nunca acabe en index.html.
+// __dirname es src/ (desarrollo y pruebas) o dist/ (producción): en ambos casos la raíz está un nivel arriba.
+app.use(rutasWeb(path.resolve(__dirname, "..", "frontend", "dist", "frontend", "browser")));
 
 // Siempre al final: primero el 404 y luego el manejador de errores.
 app.use(notFoundHandler);

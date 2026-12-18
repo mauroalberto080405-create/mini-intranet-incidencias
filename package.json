@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.test.json",
-    "db:reset": "tsx src/db/setup.ts"
+    "db:reset": "tsx src/db/setup.ts",
+    "web:build": "npm ci --prefix frontend && npm run build --prefix frontend"
   },
   "author": "",
   "license": "ISC",

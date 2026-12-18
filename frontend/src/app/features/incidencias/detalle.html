@@ -1,0 +1,183 @@
+<a class="volver" routerLink="/incidencias">
+  <mat-icon>arrow_back</mat-icon>
+  Volver a incidencias
+</a>
+
+@if (errorCarga(); as error) {
+  <section class="tarjeta estado-vacio" role="alert">
+    @if (error === 'no-existe') {
+      <mat-icon>search_off</mat-icon>
+      <h1>No encontramos esta incidencia</h1>
+      <p>Puede que se haya eliminado o que no tengas acceso a ella.</p>
+    } @else {
+      <mat-icon>cloud_off</mat-icon>
+      <h1>No se pudo cargar la incidencia</h1>
+      <p>{{ error }}</p>
+      <button mat-stroked-button type="button" (click)="detalle.reload()">Reintentar</button>
+    }
+  </section>
+} @else if (incidencia(); as inc) {
+  <div class="carga">
+    @if (detalle.isLoading() || guardando()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Guardando" />
+    }
+  </div>
+
+  <header class="cabecera">
+    <div>
+      <span class="numero">Incidencia #{{ inc.id }}</span>
+      <h1>{{ inc.titulo }}</h1>
+      <div class="meta">
+        <app-estado [estado]="inc.estado" />
+        <app-prioridad [prioridad]="inc.prioridad" />
+        <span class="punto" aria-hidden="true">·</span>
+        <span>Creada el {{ inc.fechaCreacion | date: "d 'de' MMMM, HH:mm" }}</span>
+      </div>
+    </div>
+
+    @if (auth.esTecnico()) {
+      <div class="acciones">
+        <button mat-stroked-button type="button" (click)="editar()" [disabled]="guardando()">
+          <mat-icon>edit</mat-icon>
+          Editar
+        </button>
+        <button mat-button type="button" class="peligro" (click)="eliminar()" [disabled]="guardando()">
+          <mat-icon>delete</mat-icon>
+          Eliminar
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="columnas">
+    <div class="principal">
+      <section class="tarjeta">
+        <h2>Descripción</h2>
+        <p class="descripcion">{{ inc.descripcion }}</p>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="actividad">
+        <h2 id="actividad">
+          Actividad
+          <span class="contador">{{ inc.comentarios.length }}</span>
+        </h2>
+
+        <ol class="linea">
+          @for (c of inc.comentarios; track c.id) {
+            @let autor = usuarios.buscar(c.autorId);
+            @if (esAutomatico(c)) {
+              <li class="evento">
+                <span class="icono"><mat-icon>sync_alt</mat-icon></span>
+                <p>
+                  <strong>{{ autor?.nombre ?? 'Alguien' }}</strong> cambió el estado a
+                  <strong>{{ estadoDelComentario(c) }}</strong>
+                  <time [attr.datetime]="c.fecha">{{ c.fecha | date: "d MMM, HH:mm" }}</time>
+                </p>
+              </li>
+            } @else {
+              <li class="comentario">
+                <app-avatar [nombre]="autor?.nombre ?? '?'" [tamano]="36" />
+                <div class="burbuja">
+                  <div class="autor">
+                    <strong>{{ autor?.nombre ?? 'Usuario ' + c.autorId }}</strong>
+                    @if (autor?.esTecnico) {
+                      <span class="etiqueta-tecnico">Técnico</span>
+                    }
+                    <time [attr.datetime]="c.fecha">{{ c.fecha | date: "d MMM, HH:mm" }}</time>
+                  </div>
+                  <p>{{ c.texto }}</p>
+                </div>
+              </li>
+            }
+          } @empty {
+            <li class="sin-actividad">Todavía no hay comentarios. Puedes añadir el primero.</li>
+          }
+        </ol>
+
+        <form class="nuevo-comentario" [formGroup]="formComentario" (ngSubmit)="comentar()">
+          @if (auth.usuario(); as yo) {
+            <app-avatar [nombre]="yo.nombre" [tamano]="36" />
+          }
+          <mat-form-field>
+            <mat-label>Escribe un comentario</mat-label>
+            <textarea matInput formControlName="texto" rows="3" maxlength="1000"></textarea>
+            @if (comentario.hasError('maxlength')) {
+              <mat-error>Máximo 1000 caracteres</mat-error>
+            }
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="!comentario.value.trim() || guardando()">
+            Comentar
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <aside class="tarjeta lateral" aria-label="Detalles de la incidencia">
+      <h2>Detalles</h2>
+      <dl>
+        <dt>Estado</dt>
+        <dd>
+          @if (auth.esTecnico()) {
+            <mat-form-field class="compacto">
+              <mat-select aria-label="Estado" [value]="inc.estado" (selectionChange)="cambiarEstado($event.value)" [disabled]="guardando()">
+                @for (e of estados; track e) {
+                  <!-- La API no permite reabrir una incidencia cerrada -->
+                  <mat-option [value]="e" [disabled]="inc.estado === 'cerrada' && e === 'abierta'">
+                    {{ etiquetaEstado[e] }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <app-estado [estado]="inc.estado" />
+          }
+        </dd>
+
+        <dt>Prioridad</dt>
+        <dd><app-prioridad [prioridad]="inc.prioridad" /></dd>
+
+        <dt>Responsable</dt>
+        <dd>
+          @if (auth.esTecnico()) {
+            <mat-form-field class="compacto">
+              <mat-select aria-label="Responsable" [value]="inc.asignadoAId" (selectionChange)="asignar($event.value)" [disabled]="guardando()">
+                <mat-option [value]="null">Sin asignar</mat-option>
+                @for (t of usuarios.tecnicos(); track t.id) {
+                  <mat-option [value]="t.id">{{ t.nombre }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else if (usuarios.buscar(inc.asignadoAId); as r) {
+            <span class="persona"><app-avatar [nombre]="r.nombre" [tamano]="28" />{{ r.nombre }}</span>
+          } @else {
+            <span class="tenue">Sin asignar todavía</span>
+          }
+        </dd>
+
+        <dt>Reportada por</dt>
+        <dd>
+          @if (usuarios.buscar(inc.reportadoPorId); as r) {
+            <span class="persona">
+              <app-avatar [nombre]="r.nombre" [tamano]="28" />
+              <span>{{ r.nombre }}<small>{{ r.area }}</small></span>
+            </span>
+          }
+        </dd>
+
+        <dt>Creada</dt>
+        <dd>{{ inc.fechaCreacion | date: "d MMM y, HH:mm" }}</dd>
+
+        <dt>Última actualización</dt>
+        <dd>
+          @if (inc.fechaActualizacion) {
+            {{ inc.fechaActualizacion | date: "d MMM y, HH:mm" }}
+          } @else {
+            <span class="tenue">Sin cambios</span>
+          }
+        </dd>
+      </dl>
+    </aside>
+  </div>
+} @else {
+  <div class="carga"><mat-progress-bar mode="indeterminate" aria-label="Cargando incidencia" /></div>
+}

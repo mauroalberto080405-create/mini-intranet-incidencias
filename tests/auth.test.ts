@@ -129,6 +129,16 @@ describe("Permisos de un empleado", () => {
   });
 });
 
+test("cualquier usuario con sesión ve la lista de usuarios, sin contraseñas", async () => {
+  expect((await request(app).get("/api/usuarios")).status).toBe(401);
+
+  const res = await carla.get("/api/usuarios");
+  expect(res.status).toBe(200);
+  expect(res.body).toHaveLength(5);
+  expect(res.body[0]).toEqual({ id: 1, nombre: "Ana Torres", correo: "ana.torres@empresa.test", area: "TI", esTecnico: true });
+  expect(JSON.stringify(res.body)).not.toMatch(/hash|\$2b\$/i);
+});
+
 test("un técnico ve y comenta cualquier incidencia", async () => {
   expect((await ana.get("/api/incidencias")).body.total).toBe(15);
   expect((await ana.post(`/api/incidencias/${AJENA}/comentarios`).send({ texto: "Reviso" })).status).toBe(201);

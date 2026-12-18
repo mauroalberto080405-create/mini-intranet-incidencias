@@ -2,7 +2,15 @@
 
 [![CI](https://github.com/mauroalberto080405-create/mini-intranet-incidencias/actions/workflows/ci.yml/badge.svg)](https://github.com/mauroalberto080405-create/mini-intranet-incidencias/actions/workflows/ci.yml)
 
-API REST para que los empleados de una empresa registren incidencias internas (por ejemplo, "no funciona la impresora del 2.º piso") y el área de TI les dé seguimiento: asignar responsable, cambiar el estado, comentar y ver un resumen.
+Aplicación web para que los empleados de una empresa registren incidencias internas (por ejemplo, "no funciona la impresora del 2.º piso") y el área de TI les dé seguimiento: asignar responsable, cambiar el estado, comentar y ver un resumen.
+
+Tiene dos partes: una API REST (Express + SQL Server) y una web en Angular, que el mismo servidor sirve en producción.
+
+| Lista (técnica) | Detalle con actividad |
+|---|---|
+| ![Lista de incidencias](docs/capturas/lista.jpg) | ![Detalle de una incidencia](docs/capturas/detalle.jpg) |
+| **Panel de TI** | **Inicio de sesión** |
+| ![Panel con totales](docs/capturas/panel.jpg) | ![Inicio de sesión](docs/capturas/login.jpg) |
 
 ## Stack
 
@@ -14,7 +22,8 @@ API REST para que los empleados de una empresa registren incidencias internas (p
 | Validación | `zod` |
 | Autenticación | JWT (`jsonwebtoken`) y contraseñas con `bcryptjs` |
 | Documentación | OpenAPI 3 y Swagger UI (`swagger-ui-express`) |
-| Pruebas | Jest y Supertest contra un SQL Server real |
+| Web | Angular 22 (componentes standalone, signals, `httpResource`) y Angular Material |
+| Pruebas | Jest y Supertest contra un SQL Server real; Vitest en la web |
 | CI | GitHub Actions |
 | Despliegue | Ubuntu y pm2 |
 
@@ -37,6 +46,23 @@ Petición → logger → express.json → autenticar (JWT) → soloTecnicos* →
 | `src/docs` | Documento OpenAPI, que reutiliza los esquemas zod |
 | `src/middlewares` | Logs, autenticación, permisos, validación y manejo central de errores |
 | `sql` | Tablas, datos de ejemplo y procedimientos almacenados |
+| `src/web.ts` | Sirve la web compilada y devuelve `index.html` en sus rutas |
+| `frontend` | La web en Angular (ver abajo) |
+
+### La web (`frontend/`)
+
+| Pantalla | Quién | Qué hace |
+|---|---|---|
+| Inicio de sesión | Todos | Correo y contraseña; avisa si la sesión caducó |
+| Lista | Todos | Filtros por estado, prioridad y responsable, guardados en la URL; paginación. Un empleado solo ve las suyas |
+| Detalle | Todos | Datos, actividad (comentarios y cambios de estado) y caja para comentar |
+| Nueva incidencia | Todos | Formulario con las mismas reglas que la API |
+| Acciones de técnico | Técnicos | En el detalle: cambiar estado, asignar, editar y eliminar con confirmación |
+| Panel | Técnicos | Totales por estado y prioridad; cada tarjeta abre la lista filtrada |
+
+- **Sesión:** el token se guarda en `sessionStorage` (se borra al cerrar la pestaña). Un interceptor lo añade a cada petición a `/api`; si la API responde 401, vuelve al inicio de sesión.
+- **Permisos:** los guards de Angular y los botones ocultos solo mejoran la experiencia. Quien protege de verdad los datos es la API.
+- **Carga diferida:** cada pantalla se descarga al visitarla. La carga inicial pesa unos 94 kB comprimidos.
 
 ## Base de datos
 
@@ -105,15 +131,26 @@ Después:
 ```bash
 docker compose up -d --wait   # levanta SQL Server y espera a que esté listo
 npm run db:reset              # crea la base, las tablas y los datos de ejemplo
-npm run dev                   # http://localhost:3000
+npm run dev                   # API en http://localhost:3000
 ```
+
+Para la web, en otra terminal:
+
+```bash
+cd frontend
+npm ci
+npm start                     # http://localhost:4200
+```
+
+`npm start` usa un proxy: las peticiones a `/api` van a `http://localhost:3000` (cámbialo con la variable `API_URL`). Así el navegador ve un solo origen y la API no necesita CORS. Usuarios de prueba: `ana.torres@empresa.test` (técnica) y `carla.diaz@empresa.test` (empleada), con la contraseña de demo `Demo_1234`.
 
 > `npm run db:reset` borra y recrea las tablas: se pierden los datos que hubiera.
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Desarrollo, con recarga automática |
-| `npm run build` | Compila a `dist/` |
+| `npm run build` | Compila la API a `dist/` |
+| `npm run web:build` | Compila la web a `frontend/dist/`; desde ese momento `npm start` la sirve en `/` |
 | `npm start` | Ejecuta la versión compilada |
 | `npm run typecheck` | Revisa los tipos sin compilar |
 | `npm test` | Ejecuta las pruebas |
@@ -244,9 +281,11 @@ Con SQL Server levantado:
 npm test
 ```
 
-Son 76 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
+**API:** 83 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
 
-GitHub Actions las ejecuta en cada push a `main` y en cada pull request, con un SQL Server temporal.
+**Web:** 18 pruebas con Vitest (`cd frontend && npx ng test --watch=false`): sesión, interceptor, guards y lista. Simulan la API con `HttpTestingController`, así que no necesitan el servidor.
+
+GitHub Actions ejecuta las dos en cada push a `main` y en cada pull request: la API con un SQL Server temporal, y la web compilándola y pasando sus pruebas.
 
 ## Despliegue en Ubuntu
 
@@ -285,6 +324,7 @@ nano .env           # cambia MSSQL_SA_PASSWORD y DB_PASSWORD (mismo valor) y rel
 docker compose up -d --wait
 npm run db:reset    # solo la primera vez: borra los datos que hubiera
 npm run build
+npm run web:build   # la web; Express la sirve en http://localhost:3000
 ```
 
 **5. Arrancar con pm2**
@@ -314,6 +354,7 @@ sudo env PATH=/usr/local/bin:/usr/bin:/bin /usr/lib/node_modules/pm2/bin/pm2 sta
 git pull
 npm ci
 npm run build
+npm run web:build
 pm2 restart incidencias-api
 ```
 
@@ -329,6 +370,7 @@ Es un proyecto de aprendizaje. Antes de usarlo en una empresa real habría que:
 - Poder anular un token antes de que caduque. Hoy, un cambio de rol tarda hasta 1 hora en aplicarse.
 - Conectarse a SQL Server con un usuario de permisos limitados, en lugar de `sa`.
 - Poner HTTPS delante, por ejemplo con nginx.
+- Guardar el token en una cookie `HttpOnly` en vez de `sessionStorage`, para que un script inyectado no pueda leerlo.
 
 ## Cómo se desarrolló
 
