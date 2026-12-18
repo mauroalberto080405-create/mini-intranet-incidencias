@@ -13,6 +13,7 @@ API REST para que los empleados de una empresa registren incidencias internas (p
 | Acceso a datos | `mssql` con consultas parametrizadas |
 | Validación | `zod` |
 | Autenticación | JWT (`jsonwebtoken`) y contraseñas con `bcryptjs` |
+| Documentación | OpenAPI 3 y Swagger UI (`swagger-ui-express`) |
 | Pruebas | Jest y Supertest contra un SQL Server real |
 | CI | GitHub Actions |
 | Despliegue | Ubuntu y pm2 |
@@ -33,6 +34,7 @@ Petición → logger → express.json → autenticar (JWT) → soloTecnicos* →
 | `src/services` | Reglas de negocio |
 | `src/repositories` | Consultas SQL y llamadas a procedimientos |
 | `src/schemas` | Esquemas zod y los tipos que salen de ellos |
+| `src/docs` | Documento OpenAPI, que reutiliza los esquemas zod |
 | `src/middlewares` | Logs, autenticación, permisos, validación y manejo central de errores |
 | `sql` | Tablas, datos de ejemplo y procedimientos almacenados |
 
@@ -148,6 +150,14 @@ Quién reporta, comenta o cambia un estado sale siempre del token, nunca del bod
 
 ## Endpoints
 
+Con la API en marcha, abre **http://localhost:3000/api/docs** para ver la documentación interactiva (Swagger UI):
+
+1. En `POST /api/auth/login`, pulsa *Try it out* y *Execute*. El ejemplo ya trae el usuario de Ana.
+2. Copia el `token` de la respuesta, pulsa **Authorize** arriba a la derecha y pégalo.
+3. Ya puedes probar cualquier endpoint desde el navegador.
+
+El documento en JSON está en `/api/docs.json` y se puede importar en Postman. Lo que acepta cada endpoint se genera a partir de los esquemas zod, y una prueba falla si se añade una ruta sin documentarla.
+
 | Método | Ruta | Qué hace |
 |---|---|---|
 | GET | `/api/health` | Comprueba la API y la base de datos |
@@ -234,7 +244,7 @@ Con SQL Server levantado:
 npm test
 ```
 
-Son 62 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
+Son 76 pruebas, casi todas de integración: hacen peticiones HTTP a la API, que consulta un SQL Server real. Usan una base aparte (`IncidenciasTest`), que se recrea antes de cada prueba, así que no tocan los datos de desarrollo ni dependen unas de otras.
 
 GitHub Actions las ejecuta en cada push a `main` y en cada pull request, con un SQL Server temporal.
 
@@ -313,6 +323,7 @@ Otros comandos útiles: `pm2 logs incidencias-api` y `pm2 stop incidencias-api`.
 
 Es un proyecto de aprendizaje. Antes de usarlo en una empresa real habría que:
 
+- Proteger o desactivar `/api/docs` en producción. Ahora es pública: muestra cómo es la API, aunque los datos siguen pidiendo token.
 - Limitar los intentos de inicio de sesión, para frenar a quien pruebe contraseñas.
 - Agregar registro de usuarios y cambio de contraseña: ahora solo existen los de ejemplo.
 - Poder anular un token antes de que caduque. Hoy, un cambio de rol tarda hasta 1 hora en aplicarse.

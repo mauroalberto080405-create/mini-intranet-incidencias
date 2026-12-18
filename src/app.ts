@@ -2,6 +2,8 @@
 // Separarlo de server.ts permite que Supertest (Fase 3) pruebe la app sin abrir un puerto,
 // igual que WebApplicationFactory en ASP.NET Core o TestClient en FastAPI.
 import express from "express";
+import swaggerUi from "swagger-ui-express";
+import { openapi } from "./docs/openapi";
 import { logger } from "./middlewares/logger";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler";
 import { authRouter } from "./routes/auth.routes";
@@ -26,6 +28,20 @@ app.get("/api/health", async (_req, res) => {
     res.status(503).json({ status: "error", db: "error", ...info });
   }
 });
+
+// Documentación interactiva (Swagger UI) y el documento OpenAPI en JSON (se puede importar en Postman).
+// Es pública: describe la API, pero los datos siguen pidiendo token.
+app.get("/api/docs.json", (_req, res) => {
+  res.json(openapi);
+});
+app.use(
+  "/api/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openapi, {
+    customSiteTitle: "Incidencias API · Docs",
+    swaggerOptions: { persistAuthorization: true }, // no perder el token al recargar la página
+  }),
+);
 
 app.use("/api/auth", authRouter);
 app.use("/api/incidencias", incidenciasRouter);
